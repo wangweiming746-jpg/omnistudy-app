@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -108,7 +109,7 @@ export function VocabBookDetail({
   };
 
   return (
-    <div className="space-y-4 pb-24 fade-in">
+    <div className="space-y-4 pb-36 lg:pb-24">
       {/* Top Toolbar */}
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -352,85 +353,92 @@ export function VocabBookDetail({
         </div>
       )}
 
-      {/* Fixed Bottom Full-Width Violet Study CTA */}
-      <div className="fixed bottom-16 lg:bottom-4 inset-x-0 lg:left-64 px-4 z-20 pointer-events-none">
-        <div className="max-w-4xl mx-auto pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setOrderModalOpen(true)}
-            className="w-full py-3.5 px-6 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-xl transition-colors"
-          >
-            單獨學習這個單字本 ({filteredWords.length}個字)
-          </button>
-        </div>
-      </div>
+      {/* Fixed Bottom Full-Width Violet Study CTA (via Portal to guarantee viewport anchoring) */}
+      {createPortal(
+        <div className="fixed inset-x-0 lg:left-64 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-5 px-4 z-30 pointer-events-none">
+          <div className="max-w-4xl mx-auto pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setOrderModalOpen(true)}
+              className="w-full py-3.5 px-6 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-xl transition-colors"
+            >
+              單獨學習這個單字本 ({filteredWords.length}個字)
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* Study Order Modal */}
-      {orderModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 fade-in">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">設定學習順序</h3>
-              <button
-                type="button"
-                onClick={() => setOrderModalOpen(false)}
-                className="text-zinc-400 hover:text-zinc-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      {orderModalOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 fade-in">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold">設定學習順序</h3>
+                <button
+                  type="button"
+                  onClick={() => setOrderModalOpen(false)}
+                  className="text-zinc-400 hover:text-zinc-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                即將測驗「{book.name}」中的 {filteredWords.length || words.length} 個單字，請選擇出題方式：
+              </p>
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => launchQuiz('sequential')}
+                  className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+                    <ListOrdered className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold">按順序學習</div>
+                    <div className="text-[11px] text-zinc-400">依照單字本列表順序依序練習</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => launchQuiz('random')}
+                  className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                    <Shuffle className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold">隨機學習</div>
+                    <div className="text-[11px] text-zinc-400">打亂順序強化主動提取記憶</div>
+                  </div>
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              即將測驗「{book.name}」中的 {filteredWords.length || words.length} 個單字，請選擇出題方式：
-            </p>
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => launchQuiz('sequential')}
-                className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
-              >
-                <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
-                  <ListOrdered className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold">按順序學習</div>
-                  <div className="text-[11px] text-zinc-400">依照單字本列表順序依序練習</div>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => launchQuiz('random')}
-                className="w-full flex items-center gap-3 p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
-              >
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
-                  <Shuffle className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold">隨機學習</div>
-                  <div className="text-[11px] text-zinc-400">打亂順序強化主動提取記憶</div>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
       {/* Detail Modal */}
-      {detailWord && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[88vh] overflow-y-auto fade-in">
-            <div className="flex justify-end mb-2">
-              <button
-                type="button"
-                onClick={() => setDetailWord(null)}
-                className="p-1 text-zinc-400 hover:text-zinc-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      {detailWord &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[88vh] overflow-y-auto fade-in">
+              <div className="flex justify-end mb-2">
+                <button
+                  type="button"
+                  onClick={() => setDetailWord(null)}
+                  className="p-1 text-zinc-400 hover:text-zinc-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <VocabWordDetailView word={detailWord} voiceGender={voiceGender} />
             </div>
-            <VocabWordDetailView word={detailWord} voiceGender={voiceGender} />
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

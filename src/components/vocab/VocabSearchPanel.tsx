@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Check,
   Copy,
@@ -437,7 +438,7 @@ export function VocabSearchPanel({
   };
 
   return (
-    <div className="space-y-5 fade-in">
+    <div className="space-y-5 pb-28 lg:pb-12 fade-in">
       {/* Search Bar & Batch Route A Toggle */}
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
         <form
@@ -926,59 +927,61 @@ export function VocabSearchPanel({
       )}
 
       {/* Book Picker Modal */}
-      {bookPickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold">選擇要加入的單字本</h3>
-              <button
-                type="button"
-                onClick={() => setBookPickerOpen(false)}
-                className="p-1 text-zinc-400 hover:text-zinc-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-              {books.map((book) => (
+      {bookPickerOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold">選擇要加入的單字本</h3>
                 <button
-                  key={book.id}
                   type="button"
-                  onClick={() => void handleSaveWordToBook(book.id)}
-                  className="w-full flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
+                  onClick={() => setBookPickerOpen(false)}
+                  className="p-1 text-zinc-400 hover:text-zinc-700"
                 >
-                  <div>
-                    <div className="font-semibold text-sm">{book.name}</div>
-                    <div className="text-xs text-zinc-400">
-                      目前 {wordCountsByBook.get(book.id) ?? 0} 個單字
-                    </div>
-                  </div>
-                  <Check className="w-4 h-4 text-violet-600" />
+                  <X className="w-5 h-5" />
                 </button>
-              ))}
-            </div>
+              </div>
 
-            <form
-              onSubmit={(e) => void handleCreateBookAndAdd(e)}
-              className="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex gap-2"
-            >
-              <input
-                value={newBookName}
-                onChange={(e) => setNewBookName(e.target.value)}
-                placeholder="或輸入新單字本名稱直接建立並加入..."
-                className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0"
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {books.map((book) => (
+                  <button
+                    key={book.id}
+                    type="button"
+                    onClick={() => void handleSaveWordToBook(book.id)}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-violet-500 hover:bg-violet-50/50 dark:hover:bg-violet-500/10 text-left transition-colors"
+                  >
+                    <div>
+                      <div className="font-semibold text-sm">{book.name}</div>
+                      <div className="text-xs text-zinc-400">
+                        目前 {wordCountsByBook.get(book.id) ?? 0} 個單字
+                      </div>
+                    </div>
+                    <Check className="w-4 h-4 text-violet-600" />
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => void handleCreateBookAndAdd(e)}
+                className="pt-3 border-t border-zinc-200 dark:border-zinc-800 flex gap-2"
               >
-                建立並加入
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
+                <input
+                  value={newBookName}
+                  onChange={(e) => setNewBookName(e.target.value)}
+                  placeholder="或輸入新單字本名稱直接建立並加入..."
+                  className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0"
+                >
+                  建立並加入
+                </button>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
