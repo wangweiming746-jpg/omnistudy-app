@@ -103,3 +103,43 @@ export interface WordLookupResult {
   etymology: string;
   meanings: CandidateMeaning[];
 }
+
+export interface BatchCandidateMeaning {
+  id: string;
+  partOfSpeech: string;
+  meaningZh: string;
+  explanationZh: string;
+  definitionEn: string;
+}
+
+export interface BatchCandidateExample {
+  id: string;
+  en: string;
+  zh: string;
+  sourceTag: string;
+  contextHint: string;
+}
+
+export interface BatchGeneratedWord {
+  word: string;
+  phonetic: string;
+  audioUrl: string;
+  levelTag: string;
+  meanings: BatchCandidateMeaning[];
+  examples: BatchCandidateExample[];
+  forms: string;
+  etymology: string;
+}
+
+export interface BatchReviewItem extends BatchGeneratedWord {
+  uid: string;
+  selected: boolean;
+  targetBookId: string;
+  selectedMeaningId: string;
+  customPartOfSpeech: string;
+  customMeaningZh: string;
+  customExplanationZh: string;
+  mainExampleId: string;
+  extraExampleIds: string[];
+  importedToBookName: string | null;
+}

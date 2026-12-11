@@ -134,3 +134,33 @@ export async function lookupFreeDictionary(word: string): Promise<WordLookupResu
     meanings,
   };
 }
+
+export async function fetchWordAudioQuietly(
+  word: string
+): Promise<{ audioUrl: string; phonetic: string }> {
+  const cleanWord = word.trim();
+  if (!cleanWord) return { audioUrl: '', phonetic: '' };
+
+  try {
+    const res = await fetch(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord)}`
+    );
+    if (!res.ok) return { audioUrl: '', phonetic: '' };
+    const entries = (await res.json()) as DictionaryEntry[];
+    let audioUrl = '';
+    let phonetic = '';
+
+    for (const entry of entries) {
+      if (!phonetic && entry.phonetic) phonetic = entry.phonetic;
+      for (const ph of entry.phonetics ?? []) {
+        if (!phonetic && ph.text) phonetic = ph.text;
+        if (!audioUrl && ph.audio) {
+          audioUrl = ph.audio.startsWith('//') ? `https:${ph.audio}` : ph.audio;
+        }
+      }
+    }
+    return { audioUrl, phonetic };
+  } catch {
+    return { audioUrl: '', phonetic: '' };
+  }
+}

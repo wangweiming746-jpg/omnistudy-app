@@ -16,7 +16,12 @@ interface AskQaBody {
   question: string;
 }
 
-type AiRequestBody = EnrichWordBody | AskQaBody;
+interface BatchEnrichWordsBody {
+  action: 'batch_enrich_words';
+  words: string[];
+}
+
+type AiRequestBody = EnrichWordBody | AskQaBody | BatchEnrichWordsBody;
 
 function cleanJsonBlock(raw: string): string {
   const trimmed = raw.trim();
@@ -163,6 +168,80 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ok: true,
         data: { answer: (response.text ?? '').trim() || 'AI 未回傳文字內容，請稍後再試。' },
       });
+      return;
+    }
+
+    if (body.action === 'batch_enrich_words') {
+      const rawWords = Array.isArray(body.words)
+        ? body.words
+            .filter((w): w is string => typeof w === 'string')
+            .map((w) => w.trim())
+            .filter(Boolean)
+        : [];
+
+      if (rawWords.length === 0 || rawWords.length > 8) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_BATCH_WORDS',
+          message: '單次批次請求請提供 1 至 8 個有效英文單字。',
+        });
+        return;
+      }
+
+      const prompt = `你是一位專業英語詞彙與台灣繁體中文教學編輯。請針對以下 ${rawWords.length} 個英文單字產出嚴格符合格式的 JSON 陣列（不可輸出多餘解釋或 Markdown）：
+目標單字清單：${rawWords.join(', ')}
+
+請回傳一個 JSON 陣列，陣列中每個物件對應一個單字，格式如下：
+[
+  {
+    "word": "英文原形單字",
+    "phonetic": "/IPA音標/",
+    "levelTag": "建議難度標籤（例如：CEFR B2、高頻、20級）",
+    "meanings": [
+      {
+        "partOfSpeech": "詞性（例如：n. / v. / adj.）",
+        "meaningZh": "精準繁體中文核心釋義",
+        "explanationZh": "詳細中文用法與語境解析",
+        "definitionEn": "Concise English definition"
+      }
+    ],
+    "examples": [
+      {
+        "en": "Natural English example sentence containing the target word.",
+        "zh": "自然流暢的繁體中文翻譯。",
+        "sourceTag": "建議詞彙來源（例如：多益高頻、學術閱讀、新聞英文）",
+        "contextHint": "語境標籤（例如：職場溝通、日常生活、科技趨勢）"
+      }
+    ],
+    "forms": "詞形變化與衍生詞（例如：動詞／名詞／形容詞變化）",
+    "etymology": "繁體中文字根字首與記憶拆解說明"
+  }
+]
+要求：每個單字至少提供 1 至 3 組常見釋義（meanings），以及至少 2 至 3 組自然實用的中英對照例句（examples），且每個例句的英文句子務必包含該單字或其詞形變化。`;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          temperature: 0.4,
+        },
+      });
+
+      const rawText = response.text ?? '';
+      const parsed = JSON.parse(cleanJsonBlock(rawText)) as
+        | unknown[]
+        | { words?: unknown[]; items?: unknown[] };
+
+      const list = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.words)
+          ? parsed.words
+          : Array.isArray(parsed?.items)
+            ? parsed.items
+            : [];
+
+      res.status(200).json({ ok: true, data: list });
       return;
     }
 
