@@ -14,14 +14,57 @@ export function usePomodoroTimer(onNotify?: (message: string, type?: ToastType) 
   const [totalSeconds, setTotalSeconds] = useState<number>(25 * 60);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(25 * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [subject, setSubject] = useState<string>(SUBJECTS[0]);
+  const [subject, setSubject] = useState<string>(() => {
+    try {
+      const raw = localStorage.getItem('omnistudy_custom_subjects_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0].trim()) {
+          return parsed[0].trim();
+        }
+      }
+    } catch {
+      // Fallback
+    }
+    return SUBJECTS[0];
+  });
 
   const modeRef = useRef(mode);
   const totalSecondsRef = useRef(totalSeconds);
+  const remainingSecondsRef = useRef(remainingSeconds);
   const subjectRef = useRef(subject);
   modeRef.current = mode;
   totalSecondsRef.current = totalSeconds;
+  remainingSecondsRef.current = remainingSeconds;
   subjectRef.current = subject;
+
+  const recordFocusMinutes = useCallback(
+    async (minsLogged: number, subj: string) => {
+      const today = getTodayStr(0);
+      const completedAt = new Date().toISOString();
+      const idSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+      await db.transaction('rw', [db.focusLogs, db.studyActivities], async () => {
+        await db.focusLogs.add({
+          id: `focus_${idSuffix}`,
+          date: today,
+          subject: subj,
+          minutes: minsLogged,
+          durationMinutes: minsLogged,
+          completedAt,
+        });
+        await db.studyActivities.add({
+          id: `act_pomo_${idSuffix}`,
+          date: today,
+          type: 'pomodoro',
+          minutes: minsLogged,
+          count: 1,
+          completedAt,
+        });
+      });
+    },
+    []
+  );
 
   const completeSession = useCallback(async () => {
     setIsRunning(false);
@@ -32,12 +75,7 @@ export function usePomodoroTimer(onNotify?: (message: string, type?: ToastType) 
 
     if (currentMode === 'pomodoro' || currentMode === 'custom') {
       try {
-        await db.focusLogs.add({
-          id: `log_${Date.now()}`,
-          date: getTodayStr(0),
-          subject: currentSubject,
-          minutes: minsLogged,
-        });
+        await recordFocusMinutes(minsLogged, currentSubject);
         onNotify?.(`太棒了！已完成 ${minsLogged} 分鐘「${currentSubject}」專注！`, 'success');
       } catch {
         onNotify?.('專注紀錄寫入失敗', 'error');
@@ -47,7 +85,7 @@ export function usePomodoroTimer(onNotify?: (message: string, type?: ToastType) 
     }
 
     setRemainingSeconds(currentTotal);
-  }, [onNotify]);
+  }, [onNotify, recordFocusMinutes]);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -99,11 +137,37 @@ export function usePomodoroTimer(onNotify?: (message: string, type?: ToastType) 
     setRemainingSeconds(totalSecondsRef.current);
   }, []);
 
+  const finishAndRecordEarly = useCallback(async () => {
+    const elapsedSeconds = totalSecondsRef.current - remainingSecondsRef.current;
+    const minsLogged = Math.floor(elapsedSeconds / 60);
+    setIsRunning(false);
+    setRemainingSeconds(totalSecondsRef.current);
+
+    if (modeRef.current !== 'pomodoro' && modeRef.current !== 'custom') {
+      onNotify?.('休息計時不計入專注時數', 'info');
+      return;
+    }
+    if (minsLogged < 1) {
+      onNotify?.('累計專注需達 1 分鐘以上才能記錄', 'info');
+      return;
+    }
+
+    try {
+      await recordFocusMinutes(minsLogged, subjectRef.current);
+      onNotify?.(`已記錄 ${minsLogged} 分鐘「${subjectRef.current}」專注！`, 'success');
+    } catch {
+      onNotify?.('專注紀錄寫入失敗', 'error');
+    }
+  }, [onNotify, recordFocusMinutes]);
+
+  const elapsedSeconds = Math.max(0, totalSeconds - remainingSeconds);
+
   return {
     mode,
     customMinutes,
     totalSeconds,
     remainingSeconds,
+    elapsedSeconds,
     isRunning,
     subject,
     setSubject,
@@ -111,5 +175,6 @@ export function usePomodoroTimer(onNotify?: (message: string, type?: ToastType) 
     updateCustomMinutes,
     toggleTimer,
     resetTimer,
+    finishAndRecordEarly,
   };
 }

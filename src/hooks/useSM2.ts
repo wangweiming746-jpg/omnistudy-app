@@ -70,7 +70,17 @@ export function useSM2Session(onNotify?: (message: string, type?: ToastType) => 
       if (!currentCard) return;
 
       const updated = calculateSM2(currentCard, quality);
-      await db.flashcards.put(updated);
+      await db.transaction('rw', [db.flashcards, db.studyActivities], async () => {
+        await db.flashcards.put(updated);
+        await db.studyActivities.add({
+          id: `act_fc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date: getTodayStr(0),
+          type: 'flashcard',
+          minutes: 0,
+          count: 1,
+          completedAt: new Date().toISOString(),
+        });
+      });
 
       const nextQueue = quality === 1 ? [...dueQueue, updated] : dueQueue;
       const nextIndex = currentIndex + 1;

@@ -11,6 +11,7 @@ export async function exportBackupJSON(): Promise<void> {
     feynmanSheets,
     tasks,
     errorLogs,
+    studyActivities,
     vocabBooks,
     vocabWords,
     themeSetting,
@@ -22,6 +23,7 @@ export async function exportBackupJSON(): Promise<void> {
     db.feynmanSheets.toArray(),
     db.tasks.toArray(),
     db.errorLogs.toArray(),
+    db.studyActivities.toArray(),
     db.vocabBooks.toArray(),
     db.vocabWords.toArray(),
     db.settings.get('theme'),
@@ -35,7 +37,7 @@ export async function exportBackupJSON(): Promise<void> {
   }
 
   const payload: BackupPayload = {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     theme: (themeSetting?.value as ThemeMode) || 'light',
     focusLogs,
@@ -47,6 +49,7 @@ export async function exportBackupJSON(): Promise<void> {
     feynmanSheets,
     tasks,
     errorLogs,
+    studyActivities,
     vocabBooks,
     vocabWords,
   };
@@ -101,6 +104,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
   const feynmanSheets = Array.isArray(parsed.feynmanSheets) ? parsed.feynmanSheets : [];
   const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
   const errorLogs = Array.isArray(parsed.errorLogs) ? parsed.errorLogs : [];
+  const studyActivities = Array.isArray(parsed.studyActivities) ? parsed.studyActivities : [];
   const hasVocabInBackup =
     Array.isArray(parsed.vocabBooks) || Array.isArray(parsed.vocabWords);
   const vocabBooks = Array.isArray(parsed.vocabBooks) ? parsed.vocabBooks : [];
@@ -119,6 +123,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       db.feynmanSheets,
       db.tasks,
       db.errorLogs,
+      db.studyActivities,
       db.vocabBooks,
       db.vocabWords,
       db.settings,
@@ -132,6 +137,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
         db.feynmanSheets.clear(),
         db.tasks.clear(),
         db.errorLogs.clear(),
+        db.studyActivities.clear(),
         ...(hasVocabInBackup ? [db.vocabBooks.clear(), db.vocabWords.clear()] : []),
       ]);
 
@@ -142,12 +148,12 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       if (feynmanSheets.length) await db.feynmanSheets.bulkPut(feynmanSheets);
       if (tasks.length) await db.tasks.bulkPut(tasks);
       if (errorLogs.length) await db.errorLogs.bulkPut(errorLogs);
+      if (studyActivities.length) await db.studyActivities.bulkPut(studyActivities);
       if (hasVocabInBackup) {
         if (vocabBooks.length) await db.vocabBooks.bulkPut(vocabBooks);
         if (vocabWords.length) await db.vocabWords.bulkPut(vocabWords);
         await db.settings.put({ key: 'vocab_seeded', value: 'true' });
       }
-      await db.settings.put({ key: 'seeded', value: 'true' });
       if (importedTheme) {
         await db.settings.put({ key: 'theme', value: importedTheme });
       }

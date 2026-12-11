@@ -1,13 +1,6 @@
 import type { VocabBook, VocabWord } from './vocab';
 
-export const SUBJECTS = [
-  '演算法與資料結構',
-  '英文閱讀與寫作',
-  '線性代數',
-  '系統設計',
-  '心理學',
-  '其他',
-] as const;
+export const SUBJECTS = ['英文', '數學', '其他'] as const;
 
 export type Subject = (typeof SUBJECTS)[number] | string;
 
@@ -51,6 +44,19 @@ export interface FocusLog {
   date: string; // YYYY-MM-DD
   subject: string;
   minutes: number;
+  durationMinutes?: number;
+  completedAt?: string; // ISO timestamp
+}
+
+export type StudyActivityType = 'pomodoro' | 'vocab' | 'flashcard';
+
+export interface StudyActivity {
+  id: string;
+  date: string; // YYYY-MM-DD
+  type: StudyActivityType;
+  minutes: number;
+  count: number;
+  completedAt: string; // ISO timestamp
 }
 
 export interface Deck {
@@ -137,6 +143,7 @@ export interface BackupPayload {
   feynmanSheets: FeynmanSheet[];
   tasks: StudyTask[];
   errorLogs: ErrorLog[];
+  studyActivities?: StudyActivity[];
   vocabBooks?: VocabBook[];
   vocabWords?: VocabWord[];
 }

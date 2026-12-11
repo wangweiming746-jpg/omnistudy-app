@@ -1,14 +1,16 @@
+import { useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Volume2, VolumeX } from 'lucide-react';
+import { CheckCircle2, Plus, Volume2, VolumeX, X } from 'lucide-react';
 import { db, getTodayStr } from '../db';
-import { formatTimerClock } from '../hooks';
-import { SUBJECTS, type NoiseType, type TimerMode } from '../types';
+import { formatTimerClock, useCustomSubjects } from '../hooks';
+import type { NoiseType, TimerMode, ToastType } from '../types';
 
 interface PomodoroTimerController {
   mode: TimerMode;
   customMinutes: number;
   totalSeconds: number;
   remainingSeconds: number;
+  elapsedSeconds: number;
   isRunning: boolean;
   subject: string;
   setSubject: (subject: string) => void;
@@ -16,6 +18,7 @@ interface PomodoroTimerController {
   updateCustomMinutes: (minutes: number) => void;
   toggleTimer: () => void;
   resetTimer: () => void;
+  finishAndRecordEarly: () => Promise<void>;
 }
 
 interface AmbientNoiseController {
@@ -30,6 +33,7 @@ interface AmbientNoiseController {
 interface PomodoroPageProps {
   timer: PomodoroTimerController;
   noise: AmbientNoiseController;
+  onNotify?: (message: string, type?: ToastType) => void;
 }
 
 const TIMER_MODES: Array<{ id: TimerMode; label: string }> = [
@@ -45,7 +49,7 @@ const NOISE_OPTIONS: Array<{ id: NoiseType; label: string; desc: string }> = [
   { id: 'brown', label: '棕色噪音', desc: '低頻深沉' },
 ];
 
-export function PomodoroPage({ timer, noise }: PomodoroPageProps) {
+export function PomodoroPage({ timer, noise, onNotify }: PomodoroPageProps) {
   const today = getTodayStr(0);
   const todayLogs = useLiveQuery(
     () => db.focusLogs.where('date').equals(today).toArray(),
@@ -53,10 +57,41 @@ export function PomodoroPage({ timer, noise }: PomodoroPageProps) {
     []
   );
 
+  const { subjects, addSubject, removeSubject } = useCustomSubjects();
+  const [newSubjectInput, setNewSubjectInput] = useState('');
+  const [manageSubjectsOpen, setManageSubjectsOpen] = useState(false);
+
   const reversedLogs = [...todayLogs].reverse();
   const circumference = 2 * Math.PI * 110;
   const progress = timer.totalSeconds > 0 ? timer.remainingSeconds / timer.totalSeconds : 0;
   const dashOffset = circumference * (1 - progress);
+  const canRecordEarly =
+    (timer.mode === 'pomodoro' || timer.mode === 'custom') && timer.elapsedSeconds >= 60;
+
+  const handleAddSubject = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newSubjectInput.trim();
+    if (!trimmed) return;
+    if (addSubject(trimmed)) {
+      timer.setSubject(trimmed);
+      setNewSubjectInput('');
+      onNotify?.(`已新增科目「${trimmed}」`);
+    } else {
+      onNotify?.('此科目已存在或名稱無效', 'info');
+    }
+  };
+
+  const handleRemoveSubject = (name: string) => {
+    if (subjects.length <= 1) {
+      onNotify?.('至少需保留一個專注科目', 'info');
+      return;
+    }
+    removeSubject(name);
+    if (timer.subject === name) {
+      const next = subjects.find((s) => s !== name) ?? '其他';
+      timer.setSubject(next);
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-5 gap-6 fade-in">
@@ -129,24 +164,73 @@ export function PomodoroPage({ timer, noise }: PomodoroPageProps) {
           </div>
         </div>
 
-        {/* Subject Selector */}
-        <div className="w-full max-w-xs mt-4 mb-6">
-          <label className="block text-xs text-zinc-500 mb-1.5 text-center">目前專注科目</label>
+        {/* Custom Subject Selector + Quick Add */}
+        <div className="w-full max-w-xs mt-4 mb-5 space-y-2">
+          <div className="flex items-center justify-between text-xs text-zinc-500">
+            <span>目前專注科目</span>
+            <button
+              type="button"
+              onClick={() => setManageSubjectsOpen((v) => !v)}
+              className="text-indigo-600 dark:text-indigo-400 hover:underline font-medium"
+            >
+              {manageSubjectsOpen ? '收合科目管理' : '+ 新增 / 管理科目'}
+            </button>
+          </div>
           <select
-            value={timer.subject}
+            value={subjects.includes(timer.subject) ? timer.subject : subjects[0]}
             onChange={(e) => timer.setSubject(e.target.value)}
             className="w-full px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
-            {SUBJECTS.map((s) => (
+            {subjects.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
+
+          {manageSubjectsOpen && (
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-800/40 p-3 space-y-2.5">
+              <form onSubmit={handleAddSubject} className="flex gap-1.5">
+                <input
+                  value={newSubjectInput}
+                  onChange={(e) => setNewSubjectInput(e.target.value)}
+                  placeholder="輸入新科目（例：日文檢定）"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  新增
+                </button>
+              </form>
+              <div className="flex flex-wrap gap-1.5">
+                {subjects.map((s) => (
+                  <span
+                    key={s}
+                    className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-0.5 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-[11px]"
+                  >
+                    <span>{s}</span>
+                    {subjects.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSubject(s)}
+                        className="text-zinc-400 hover:text-rose-500"
+                        aria-label={`刪除 ${s}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
             onClick={timer.toggleTimer}
@@ -154,6 +238,16 @@ export function PomodoroPage({ timer, noise }: PomodoroPageProps) {
           >
             {timer.isRunning ? '暫停' : '開始專注'}
           </button>
+          {canRecordEarly && (
+            <button
+              type="button"
+              onClick={() => void timer.finishAndRecordEarly()}
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              結束並記錄 ({Math.floor(timer.elapsedSeconds / 60)}分)
+            </button>
+          )}
           <button
             type="button"
             onClick={timer.resetTimer}

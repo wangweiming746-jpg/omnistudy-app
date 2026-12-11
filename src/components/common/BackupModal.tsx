@@ -68,7 +68,7 @@ export function BackupModal({
               className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950 text-sm font-medium transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
-              重設為預設範例資料
+              重置學習統計（保留我的單字本）
             </button>
           </div>
         </div>

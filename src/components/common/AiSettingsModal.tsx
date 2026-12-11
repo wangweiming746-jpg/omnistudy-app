@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, KeyRound, ShieldCheck, Sparkles, Volume2, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, RotateCcw, ShieldCheck, Sparkles, Volume2, X } from 'lucide-react';
 import type { AiMode, AiSettings, SpeechVoiceGender } from '../../types';
 
 interface AiSettingsModalProps {
@@ -8,6 +8,7 @@ interface AiSettingsModalProps {
   onChangeMode: (mode: AiMode) => void;
   onChangePin: (pin: string) => void;
   onChangeVoiceGender: (gender: SpeechVoiceGender) => void;
+  onRequestResetStats: () => void;
   onClose: () => void;
 }
 
@@ -17,6 +18,7 @@ export function AiSettingsModal({
   onChangeMode,
   onChangePin,
   onChangeVoiceGender,
+  onRequestResetStats,
   onClose,
 }: AiSettingsModalProps) {
   const [showPin, setShowPin] = useState(false);
@@ -150,6 +152,21 @@ export function AiSettingsModal({
               男聲優先 (Male)
             </button>
           </div>
+        </div>
+
+        {/* Data & Statistics Reset (Preserves Vocab Books) */}
+        <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+          <div className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+            學習統計資料管理
+          </div>
+          <button
+            type="button"
+            onClick={onRequestResetStats}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-950 text-xs font-semibold transition-colors"
+          >
+            <RotateCcw className="w-4 h-4" />
+            重置學習統計與舊示範資料（保留我的單字本）
+          </button>
         </div>
 
         <div className="flex justify-end pt-2">

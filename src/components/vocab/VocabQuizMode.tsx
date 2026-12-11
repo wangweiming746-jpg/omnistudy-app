@@ -178,7 +178,17 @@ export function VocabQuizMode({
     if (!currentWord) return;
     const quality: SM2Quality = hadMistake ? 2 : 3;
     const nextSm2 = calculateVocabSM2(currentWord.sm2, quality);
-    await db.vocabWords.update(currentWord.id, { sm2: nextSm2 });
+    await db.transaction('rw', [db.vocabWords, db.studyActivities], async () => {
+      await db.vocabWords.update(currentWord.id, { sm2: nextSm2 });
+      await db.studyActivities.add({
+        id: `act_vocab_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        date: getTodayStr(0),
+        type: 'vocab',
+        minutes: 0,
+        count: 1,
+        completedAt: new Date().toISOString(),
+      });
+    });
     updateWordInQueue({ ...currentWord, sm2: nextSm2 });
 
     if (currentIndex + 1 >= queue.length) {

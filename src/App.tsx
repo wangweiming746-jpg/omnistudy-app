@@ -10,7 +10,7 @@ import {
   exportBackupJSON,
   getTodayStr,
   importBackupJSON,
-  resetToSampleData,
+  resetStudyStatsPreservingVocab,
   seedDatabaseIfEmpty,
 } from './db';
 import { useAiSettings, useAmbientNoise, usePomodoroTimer, useTheme } from './hooks';
@@ -82,7 +82,10 @@ export function App() {
     [today],
     []
   );
-  const todayFocusMins = todayLogs.reduce((sum, l) => sum + l.minutes, 0);
+  const todayFocusMins = todayLogs.reduce(
+    (sum, l) => sum + (l.durationMinutes ?? l.minutes),
+    0
+  );
 
   const handleExportBackup = async () => {
     try {
@@ -109,13 +112,14 @@ export function App() {
 
   const handleRequestReset = () => {
     setBackupOpen(false);
+    setAiSettingsOpen(false);
     showConfirm(
-      '重設範例資料',
-      '這將會清除您目前的個人紀錄，並還原為系統預設的繁體中文範例資料。確定要繼續嗎？',
+      '重置學習統計與舊示範資料',
+      '這將會清空專注紀錄、學習活動紀錄、任務與舊閃卡，讓儀表板歸零重新累計，並完整保留您的所有「單字本」與單字紀錄。確定要繼續嗎？',
       () => {
         void (async () => {
-          await resetToSampleData();
-          showToast('已重設為預設範例資料', 'info');
+          await resetStudyStatsPreservingVocab();
+          showToast('已重置學習統計，並完整保留您的單字本資料', 'info');
         })();
       }
     );
@@ -136,7 +140,7 @@ export function App() {
           />
         );
       case 'pomodoro':
-        return <PomodoroPage timer={timer} noise={noise} />;
+        return <PomodoroPage timer={timer} noise={noise} onNotify={showToast} />;
       case 'flashcards':
         return <FlashcardsPage onNotify={showToast} onConfirm={showConfirm} />;
       case 'cornell':
@@ -178,6 +182,7 @@ export function App() {
         onChangeMode={aiSettings.setMode}
         onChangePin={aiSettings.setPin}
         onChangeVoiceGender={aiSettings.setVoiceGender}
+        onRequestResetStats={handleRequestReset}
         onClose={() => setAiSettingsOpen(false)}
       />
 
