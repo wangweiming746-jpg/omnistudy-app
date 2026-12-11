@@ -3,17 +3,29 @@ import { getTodayStr } from './seed';
 import type { BackupPayload, Deck, Flashcard, ThemeMode } from '../types';
 
 export async function exportBackupJSON(): Promise<void> {
-  const [focusLogs, decks, flashcards, notes, feynmanSheets, tasks, errorLogs, themeSetting] =
-    await Promise.all([
-      db.focusLogs.toArray(),
-      db.decks.toArray(),
-      db.flashcards.toArray(),
-      db.notes.toArray(),
-      db.feynmanSheets.toArray(),
-      db.tasks.toArray(),
-      db.errorLogs.toArray(),
-      db.settings.get('theme'),
-    ]);
+  const [
+    focusLogs,
+    decks,
+    flashcards,
+    notes,
+    feynmanSheets,
+    tasks,
+    errorLogs,
+    vocabBooks,
+    vocabWords,
+    themeSetting,
+  ] = await Promise.all([
+    db.focusLogs.toArray(),
+    db.decks.toArray(),
+    db.flashcards.toArray(),
+    db.notes.toArray(),
+    db.feynmanSheets.toArray(),
+    db.tasks.toArray(),
+    db.errorLogs.toArray(),
+    db.vocabBooks.toArray(),
+    db.vocabWords.toArray(),
+    db.settings.get('theme'),
+  ]);
 
   const cardsByDeck = new Map<string, Flashcard[]>();
   for (const card of flashcards) {
@@ -23,7 +35,7 @@ export async function exportBackupJSON(): Promise<void> {
   }
 
   const payload: BackupPayload = {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     theme: (themeSetting?.value as ThemeMode) || 'light',
     focusLogs,
@@ -35,6 +47,8 @@ export async function exportBackupJSON(): Promise<void> {
     feynmanSheets,
     tasks,
     errorLogs,
+    vocabBooks,
+    vocabWords,
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -87,6 +101,11 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
   const feynmanSheets = Array.isArray(parsed.feynmanSheets) ? parsed.feynmanSheets : [];
   const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
   const errorLogs = Array.isArray(parsed.errorLogs) ? parsed.errorLogs : [];
+  const hasVocabInBackup =
+    Array.isArray(parsed.vocabBooks) || Array.isArray(parsed.vocabWords);
+  const vocabBooks = Array.isArray(parsed.vocabBooks) ? parsed.vocabBooks : [];
+  const vocabWords = Array.isArray(parsed.vocabWords) ? parsed.vocabWords : [];
+
   const importedTheme: ThemeMode | undefined =
     parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : undefined;
 
@@ -100,6 +119,8 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       db.feynmanSheets,
       db.tasks,
       db.errorLogs,
+      db.vocabBooks,
+      db.vocabWords,
       db.settings,
     ],
     async () => {
@@ -111,6 +132,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
         db.feynmanSheets.clear(),
         db.tasks.clear(),
         db.errorLogs.clear(),
+        ...(hasVocabInBackup ? [db.vocabBooks.clear(), db.vocabWords.clear()] : []),
       ]);
 
       if (focusLogs.length) await db.focusLogs.bulkPut(focusLogs);
@@ -120,6 +142,11 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       if (feynmanSheets.length) await db.feynmanSheets.bulkPut(feynmanSheets);
       if (tasks.length) await db.tasks.bulkPut(tasks);
       if (errorLogs.length) await db.errorLogs.bulkPut(errorLogs);
+      if (hasVocabInBackup) {
+        if (vocabBooks.length) await db.vocabBooks.bulkPut(vocabBooks);
+        if (vocabWords.length) await db.vocabWords.bulkPut(vocabWords);
+        await db.settings.put({ key: 'vocab_seeded', value: 'true' });
+      }
       await db.settings.put({ key: 'seeded', value: 'true' });
       if (importedTheme) {
         await db.settings.put({ key: 'theme', value: importedTheme });

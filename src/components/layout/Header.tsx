@@ -1,4 +1,4 @@
-import { BookOpen, Moon, Sun, Upload } from 'lucide-react';
+import { BookOpen, Moon, Settings, Sun, Upload } from 'lucide-react';
 import { NAV_ITEMS_META, type ModuleId, type ThemeMode } from '../../types';
 
 interface HeaderProps {
@@ -6,9 +6,16 @@ interface HeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
+  onOpenSettings: () => void;
 }
 
-export function Header({ activeModule, theme, onToggleTheme, onOpenBackup }: HeaderProps) {
+export function Header({
+  activeModule,
+  theme,
+  onToggleTheme,
+  onOpenBackup,
+  onOpenSettings,
+}: HeaderProps) {
   const navMeta = NAV_ITEMS_META.find((n) => n.id === activeModule);
 
   return (
@@ -22,11 +29,21 @@ export function Header({ activeModule, theme, onToggleTheme, onOpenBackup }: Hea
         </h2>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-2.5">
         <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-700/80">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>IndexedDB 已自動儲存</span>
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          title="AI 與語音設定"
+          aria-label="AI 與語音設定"
+        >
+          <Settings className="w-5 h-5" />
+        </button>
 
         <button
           type="button"

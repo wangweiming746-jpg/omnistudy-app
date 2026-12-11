@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  BookMarked,
   CheckSquare,
   Clock,
   FileText,
@@ -18,6 +19,8 @@ export function NavIcon({ id, className = 'w-5 h-5' }: NavIconProps) {
   switch (id) {
     case 'dashboard':
       return <Home className={className} strokeWidth={1.8} />;
+    case 'vocab':
+      return <BookMarked className={className} strokeWidth={1.8} />;
     case 'pomodoro':
       return <Clock className={className} strokeWidth={1.8} />;
     case 'flashcards':

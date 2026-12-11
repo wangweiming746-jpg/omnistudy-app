@@ -1,3 +1,5 @@
+import type { VocabBook, VocabWord } from './vocab';
+
 export const SUBJECTS = [
   '演算法與資料結構',
   '英文閱讀與寫作',
@@ -17,6 +19,7 @@ export type ErrorStatus = (typeof ERROR_STATUSES)[number];
 
 export type ModuleId =
   | 'dashboard'
+  | 'vocab'
   | 'pomodoro'
   | 'flashcards'
   | 'cornell'
@@ -32,6 +35,7 @@ export interface NavItemMeta {
 
 export const NAV_ITEMS_META: NavItemMeta[] = [
   { id: 'dashboard', label: '學習儀表板', shortLabel: '儀表板' },
+  { id: 'vocab', label: '我的單字本', shortLabel: '單字本' },
   { id: 'pomodoro', label: '專注番茄鐘', shortLabel: '番茄鐘' },
   { id: 'flashcards', label: '間隔重複閃卡', shortLabel: '閃卡' },
   { id: 'cornell', label: '康乃爾筆記本', shortLabel: '筆記' },
@@ -133,6 +137,8 @@ export interface BackupPayload {
   feynmanSheets: FeynmanSheet[];
   tasks: StudyTask[];
   errorLogs: ErrorLog[];
+  vocabBooks?: VocabBook[];
+  vocabWords?: VocabWord[];
 }
 
 export type ToastType = 'success' | 'error' | 'info';

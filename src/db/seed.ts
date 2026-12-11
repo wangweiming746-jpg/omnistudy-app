@@ -1,4 +1,5 @@
 import { db } from './database';
+import { generateDefaultVocabData, seedVocabIfEmpty } from './vocabSeed';
 import type {
   CornellNote,
   Deck,
@@ -310,6 +311,7 @@ export function seedDatabaseIfEmpty(): Promise<void> {
         });
       }
     );
+    await seedVocabIfEmpty();
   })();
 
   return seedPromise;
@@ -317,6 +319,7 @@ export function seedDatabaseIfEmpty(): Promise<void> {
 
 export async function resetToSampleData(): Promise<void> {
   const data = generateDefaultData();
+  const vocabData = generateDefaultVocabData();
   await db.transaction(
     'rw',
     [
@@ -327,6 +330,8 @@ export async function resetToSampleData(): Promise<void> {
       db.feynmanSheets,
       db.tasks,
       db.errorLogs,
+      db.vocabBooks,
+      db.vocabWords,
       db.settings,
     ],
     async () => {
@@ -338,6 +343,8 @@ export async function resetToSampleData(): Promise<void> {
         db.feynmanSheets.clear(),
         db.tasks.clear(),
         db.errorLogs.clear(),
+        db.vocabBooks.clear(),
+        db.vocabWords.clear(),
       ]);
       await db.focusLogs.bulkPut(data.focusLogs);
       await db.decks.bulkPut(data.decks);
@@ -346,7 +353,10 @@ export async function resetToSampleData(): Promise<void> {
       await db.feynmanSheets.bulkPut(data.feynmanSheets);
       await db.tasks.bulkPut(data.tasks);
       await db.errorLogs.bulkPut(data.errorLogs);
+      await db.vocabBooks.bulkPut(vocabData.vocabBooks);
+      await db.vocabWords.bulkPut(vocabData.vocabWords);
       await db.settings.put({ key: 'seeded', value: 'true' });
+      await db.settings.put({ key: 'vocab_seeded', value: 'true' });
     }
   );
 }

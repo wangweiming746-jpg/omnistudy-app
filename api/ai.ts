@@ -1,0 +1,182 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { GoogleGenAI } from '@google/genai';
+
+interface EnrichWordBody {
+  action: 'enrich_word';
+  word: string;
+}
+
+interface AskQaBody {
+  action: 'ask_qa';
+  word: string;
+  partOfSpeech?: string;
+  meaningZh?: string;
+  mainExampleEn?: string;
+  mainExampleZh?: string;
+  question: string;
+}
+
+type AiRequestBody = EnrichWordBody | AskQaBody;
+
+function cleanJsonBlock(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).json({
+      ok: false,
+      code: 'METHOD_NOT_ALLOWED',
+      message: '僅支援 POST 請求。',
+    });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    res.status(503).json({
+      ok: false,
+      code: 'MISSING_API_KEY',
+      message: '伺服器尚未設定 GEMINI_API_KEY 環境變數，請於 Vercel 設定金鑰或切換至路線 A（免 API 模式）。',
+    });
+    return;
+  }
+
+  const expectedPin = process.env.APP_AI_PIN?.trim();
+  const providedPinHeader = req.headers['x-app-ai-pin'];
+  const providedPin = Array.isArray(providedPinHeader)
+    ? providedPinHeader[0]?.trim()
+    : providedPinHeader?.trim();
+
+  if (!expectedPin) {
+    res.status(401).json({
+      ok: false,
+      code: 'PIN_NOT_CONFIGURED',
+      message: '伺服器尚未設定 APP_AI_PIN，為保護 API 額度暫不開放路線 B，請設定後再試或改用路線 A。',
+    });
+    return;
+  }
+
+  if (!providedPin || providedPin !== expectedPin) {
+    res.status(401).json({
+      ok: false,
+      code: 'INVALID_PIN',
+      message: 'PIN 碼驗證失敗，請確認設定頁輸入的 APP_AI_PIN 是否正確，或切換至路線 A（免 API 模式）。',
+    });
+    return;
+  }
+
+  const body = (req.body ?? {}) as Partial<AiRequestBody>;
+  const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
+  const ai = new GoogleGenAI({ apiKey });
+
+  try {
+    if (body.action === 'enrich_word') {
+      const targetWord = typeof body.word === 'string' ? body.word.trim() : '';
+      if (!targetWord) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_WORD',
+          message: '請提供有效的英文單字。',
+        });
+        return;
+      }
+
+      const prompt = `你是一位專業英語詞彙與台灣繁體中文教學編輯。請針對英文單字 "${targetWord}" 產出嚴格符合以下 JSON 結構的學習資料（不可輸出多餘解釋或 Markdown）：
+{
+  "word": "${targetWord}",
+  "phonetic": "/IPA音標/",
+  "levelTag": "建議難度標籤（例如：20級、15級、CEFR B2）",
+  "sourceTag": "建議詞彙來源（例如：大學必考單字、商務核心詞彙、學術閱讀）",
+  "forms": "詞性與變化形式（例如：動詞變化或單複數）",
+  "etymology": "繁體中文字根與詞源記憶法說明",
+  "meanings": [
+    {
+      "partOfSpeech": "詞性（例如：n. / v. / adj.）",
+      "meaningZh": "精準繁體中文核心釋義（簡短）",
+      "explanationZh": "詳細中文用法與語境解析",
+      "definitionEn": "Concise English definition",
+      "synonyms": ["synonym1", "synonym2"],
+      "examples": [
+        {
+          "en": "Natural English sentence containing the word.",
+          "zh": "自然流暢的繁體中文翻譯。",
+          "contextHint": "語境標籤（如：日常生活、商務會議、學術文章）"
+        }
+      ]
+    }
+  ]
+}
+要求：meanings 至少提供 2 組常見詞義（若只有單一常見詞義則提供 1-2 組），每組 meanings 內提供 3-4 句自然實用的中英對照例句。`;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          temperature: 0.4,
+        },
+      });
+
+      const rawText = response.text ?? '';
+      const parsed = JSON.parse(cleanJsonBlock(rawText));
+      res.status(200).json({ ok: true, data: parsed });
+      return;
+    }
+
+    if (body.action === 'ask_qa') {
+      const targetWord = typeof body.word === 'string' ? body.word.trim() : '';
+      const question = typeof body.question === 'string' ? body.question.trim() : '';
+      if (!targetWord || !question) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_QA_PARAMS',
+          message: '請提供單字與想詢問的問題。',
+        });
+        return;
+      }
+
+      const prompt = `你是一位親切且專業的台灣英文家教。請以繁體中文簡潔清楚回答學習者的問題。
+【目標單字】：${targetWord}（${body.partOfSpeech || ''} / ${body.meaningZh || ''}）
+【當前例句】：${body.mainExampleEn || '無'}
+【例句翻譯】：${body.mainExampleZh || '無'}
+【學習者問題】：${question}
+
+請聚焦文法結構、詞彙搭配、近義詞辨析與記憶技巧，使用條列重點回答。`;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          temperature: 0.5,
+        },
+      });
+
+      res.status(200).json({
+        ok: true,
+        data: { answer: (response.text ?? '').trim() || 'AI 未回傳文字內容，請稍後再試。' },
+      });
+      return;
+    }
+
+    res.status(400).json({
+      ok: false,
+      code: 'UNKNOWN_ACTION',
+      message: '不支援的 AI 請求動作。',
+    });
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : '未知伺服器錯誤';
+    res.status(502).json({
+      ok: false,
+      code: 'UPSTREAM_AI_ERROR',
+      message: `呼叫 Gemini API 失敗：${errMsg}。請稍後再試或切換至路線 A。`,
+    });
+  }
+}

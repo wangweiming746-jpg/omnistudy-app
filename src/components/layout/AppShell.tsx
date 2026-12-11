@@ -10,6 +10,7 @@ interface AppShellProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenBackup: () => void;
+  onOpenSettings: () => void;
   todayFocusMins: number;
   children: ReactNode;
 }
@@ -20,6 +21,7 @@ export function AppShell({
   theme,
   onToggleTheme,
   onOpenBackup,
+  onOpenSettings,
   todayFocusMins,
   children,
 }: AppShellProps) {
@@ -41,6 +43,7 @@ export function AppShell({
           theme={theme}
           onToggleTheme={onToggleTheme}
           onOpenBackup={onOpenBackup}
+          onOpenSettings={onOpenSettings}
         />
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-6 pb-24 lg:pb-6">{children}</main>

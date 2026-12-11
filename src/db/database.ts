@@ -8,6 +8,8 @@ import type {
   Flashcard,
   FocusLog,
   StudyTask,
+  VocabBook,
+  VocabWord,
 } from '../types';
 
 export class OmniStudyDB extends Dexie {
@@ -19,6 +21,8 @@ export class OmniStudyDB extends Dexie {
   tasks!: Table<StudyTask, string>;
   errorLogs!: Table<ErrorLog, string>;
   settings!: Table<AppSetting, string>;
+  vocabBooks!: Table<VocabBook, string>;
+  vocabWords!: Table<VocabWord, string>;
 
   constructor() {
     super('OmniStudyDB');
@@ -31,6 +35,18 @@ export class OmniStudyDB extends Dexie {
       tasks: 'id, quadrant, completed, dueDate',
       errorLogs: 'id, subject, reason, status, date',
       settings: 'key',
+    });
+    this.version(2).stores({
+      focusLogs: 'id, date, subject',
+      decks: 'id, name',
+      flashcards: 'id, deckId, nextReview',
+      notes: 'id, subject, updatedAt',
+      feynmanSheets: 'id, createdAt',
+      tasks: 'id, quadrant, completed, dueDate',
+      errorLogs: 'id, subject, reason, status, date',
+      settings: 'key',
+      vocabBooks: 'id, name, createdAt, order',
+      vocabWords: 'id, bookId, word, levelTag',
     });
   }
 }

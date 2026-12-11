@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { AiSettingsModal } from './components/common/AiSettingsModal';
 import { BackupModal } from './components/common/BackupModal';
 import { ConfirmModal } from './components/common/ConfirmModal';
 import { ToastContainer } from './components/common/ToastContainer';
@@ -12,7 +13,7 @@ import {
   resetToSampleData,
   seedDatabaseIfEmpty,
 } from './db';
-import { useAmbientNoise, usePomodoroTimer, useTheme } from './hooks';
+import { useAiSettings, useAmbientNoise, usePomodoroTimer, useTheme } from './hooks';
 import { CornellNotesPage } from './pages/CornellNotesPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ErrorLogsPage } from './pages/ErrorLogsPage';
@@ -20,6 +21,7 @@ import { FeynmanPage } from './pages/FeynmanPage';
 import { FlashcardsPage } from './pages/FlashcardsPage';
 import { PomodoroPage } from './pages/PomodoroPage';
 import { TasksPage } from './pages/TasksPage';
+import { VocabPage } from './pages/VocabPage';
 import type { ModuleId, ToastItem, ToastType } from './types';
 
 interface ConfirmState {
@@ -32,6 +34,7 @@ interface ConfirmState {
 export function App() {
   const [activeModule, setActiveModule] = useState<ModuleId>('dashboard');
   const [backupOpen, setBackupOpen] = useState(false);
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [confirmState, setConfirmState] = useState<ConfirmState>({
     open: false,
@@ -41,6 +44,7 @@ export function App() {
   });
 
   const { theme, setTheme, toggleTheme } = useTheme();
+  const aiSettings = useAiSettings();
 
   const showToast = useCallback((message: string, type: ToastType = 'success') => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -121,6 +125,16 @@ export function App() {
     switch (activeModule) {
       case 'dashboard':
         return <DashboardPage onNavigate={setActiveModule} />;
+      case 'vocab':
+        return (
+          <VocabPage
+            aiSettings={aiSettings.settings}
+            onChangeVoiceGender={aiSettings.setVoiceGender}
+            onOpenAiSettings={() => setAiSettingsOpen(true)}
+            onNotify={showToast}
+            onConfirm={showConfirm}
+          />
+        );
       case 'pomodoro':
         return <PomodoroPage timer={timer} noise={noise} />;
       case 'flashcards':
@@ -144,6 +158,7 @@ export function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenBackup={() => setBackupOpen(true)}
+        onOpenSettings={() => setAiSettingsOpen(true)}
         todayFocusMins={todayFocusMins}
       >
         {renderActivePage()}
@@ -155,6 +170,15 @@ export function App() {
         onExport={() => void handleExportBackup()}
         onImportFile={(file) => void handleImportFile(file)}
         onRequestReset={handleRequestReset}
+      />
+
+      <AiSettingsModal
+        open={aiSettingsOpen}
+        settings={aiSettings.settings}
+        onChangeMode={aiSettings.setMode}
+        onChangePin={aiSettings.setPin}
+        onChangeVoiceGender={aiSettings.setVoiceGender}
+        onClose={() => setAiSettingsOpen(false)}
       />
 
       <ConfirmModal
