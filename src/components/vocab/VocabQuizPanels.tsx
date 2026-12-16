@@ -355,7 +355,7 @@ export function VocabQuizPanels({
         try {
           await navigator.clipboard.writeText(buildQaPrompt(word, q));
           setQuestionInput(q);
-          onNotify('已複製路線 A 提問指令！請貼給您的 Gemini 取得回覆後貼於下方保存');
+          onNotify('已複製提問指令！請貼給您的 Gemini 取得回覆後貼於下方保存');
         } catch {
           onNotify('複製失敗，請手動複製問題', 'error');
         }
@@ -392,15 +392,15 @@ export function VocabQuizPanels({
       <div className="space-y-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="text-xs font-bold text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
-            <MessageSquareText className="w-4 h-4 text-violet-500" />
-            AI 問答（{aiSettings.mode === 'routeB' ? '路線 B · Gemini API' : '路線 A · 免 API 複製指令'}）
+            <MessageSquareText className="w-4 h-4 text-indigo-500" />
+            AI 學習助教
           </div>
           <button
             type="button"
             onClick={onOpenAiSettings}
-            className="text-[11px] text-violet-600 dark:text-violet-400 hover:underline"
+            className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
           >
-            切換路線 / PIN 設定
+            AI 設定
           </button>
         </div>
 
@@ -469,7 +469,7 @@ export function VocabQuizPanels({
               <button
                 type="submit"
                 disabled={!routeAAnswerInput.trim()}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 disabled:opacity-40 text-[11px] font-semibold"
+                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 text-[11px] font-semibold"
               >
                 存入我的問答
               </button>

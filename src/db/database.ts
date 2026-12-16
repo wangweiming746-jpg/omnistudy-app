@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import type {
   AppSetting,
   CornellNote,
+  DailyTodo,
   Deck,
   ErrorLog,
   FeynmanSheet,
@@ -25,6 +26,7 @@ export class OmniStudyDB extends Dexie {
   vocabBooks!: Table<VocabBook, string>;
   vocabWords!: Table<VocabWord, string>;
   studyActivities!: Table<StudyActivity, string>;
+  dailyTodos!: Table<DailyTodo, string>;
 
   constructor() {
     super('OmniStudyDB');
@@ -63,6 +65,33 @@ export class OmniStudyDB extends Dexie {
       vocabWords: 'id, bookId, word, levelTag',
       studyActivities: 'id, date, type, completedAt',
     });
+    this.version(4)
+      .stores({
+        focusLogs: 'id, date, subject',
+        decks: 'id, name',
+        flashcards: 'id, deckId, nextReview',
+        notes: 'id, subject, updatedAt',
+        feynmanSheets: 'id, createdAt',
+        tasks: 'id, quadrant, completed, dueDate',
+        errorLogs: 'id, subject, reason, status, date',
+        settings: 'key',
+        vocabBooks: 'id, name, createdAt, order',
+        vocabWords: 'id, bookId, word, levelTag',
+        studyActivities: 'id, date, type, completedAt',
+        dailyTodos: 'id, date, completed, order',
+      })
+      .upgrade(async (tx) => {
+        // Lossless upgrade: backfill reflection on existing errorLogs while preserving
+        // all vocabBooks, vocabWords, decks, flashcards, focusLogs, and studyActivities.
+        await tx
+          .table<ErrorLog, string>('errorLogs')
+          .toCollection()
+          .modify((log) => {
+            if (typeof log.reflection !== 'string') {
+              log.reflection = log.wrongAttempt || '';
+            }
+          });
+      });
   }
 }
 

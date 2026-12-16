@@ -472,13 +472,13 @@ export function VocabBatchAiPanel({
 
   return (
     <div className="space-y-5 pb-36 md:pb-28">
-      {/* Stage 1 & 2: Batch Input + Duplicate Check + Dual-Track Trigger */}
+      {/* Stage 1 & 2: Batch Input + Target Book Selector + Duplicate Check */}
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-base flex items-center gap-2">
-              <Wand2 className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-              批次 AI 生成與分發至指定單字本
+              <Wand2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              AI 智慧生成與單字分發
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
               一次貼入多個單字（支援換行、逗號、分號分隔），建議單次上限 {RECOMMENDED_MAX_WORDS} 個單字。
@@ -487,10 +487,45 @@ export function VocabBatchAiPanel({
           <button
             type="button"
             onClick={onOpenAiSettings}
-            className="text-[11px] px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 hover:border-violet-400 text-zinc-600 dark:text-zinc-300"
+            className="text-[11px] px-3 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-700 hover:border-indigo-400 text-zinc-600 dark:text-zinc-300"
           >
-            目前模式：{aiSettings.mode === 'routeB' ? '路線 B (雲端 API)' : '路線 A (免 API)'}
+            AI 設定
           </button>
+        </div>
+
+        {/* Target Deck / Book Selector ABOVE Word Input */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200/80 dark:border-zinc-700/70 p-3">
+          <label
+            htmlFor="batch-target-book"
+            className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap"
+          >
+            選擇目標單字本／牌組：
+          </label>
+          <div className="flex items-center gap-2 flex-1">
+            <select
+              id="batch-target-book"
+              value={defaultBookId}
+              onChange={(e) => setDefaultBookId(e.target.value)}
+              className="flex-1 sm:max-w-xs px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-semibold"
+            >
+              {books.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                setCreateBookForUid(null);
+                setCreateBookModalOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 text-xs font-semibold shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              新建牌組
+            </button>
+          </div>
         </div>
 
         <textarea
@@ -498,7 +533,7 @@ export function VocabBatchAiPanel({
           value={rawInput}
           onChange={(e) => setRawInput(e.target.value)}
           placeholder="貼入或輸入英文單字，例如：&#10;eloquent, pragmatic, mitigate&#10;ubiquitous；ephemeral"
-          className="w-full p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+          className="w-full p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
 
         {/* Parsed Preview Tags & Duplicate Detection */}
@@ -624,19 +659,19 @@ export function VocabBatchAiPanel({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-violet-200 dark:border-violet-800/50 bg-violet-50/40 dark:bg-violet-950/20 p-4 space-y-3">
+          <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800/50 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs text-zinc-600 dark:text-zinc-300">
-                <strong>路線 A 免 API 批次流程：</strong>複製 Prompt 給您的 Gemini App 生成 JSON 陣列，再貼回下方解析即可進入審核分發。
+                <strong>免金鑰批次生成：</strong>複製指令給您的 Gemini App 產出資料，再貼回下方即可進入審核分發。
               </div>
               <button
                 type="button"
                 disabled={wordsToGenerate.length === 0}
                 onClick={() => void handleCopyRouteAPrompt()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0"
               >
                 <Copy className="w-3.5 h-3.5" />
-                一鍵複製批次生成 Prompt ({wordsToGenerate.length})
+                一鍵複製批次指令 ({wordsToGenerate.length})
               </button>
             </div>
 
@@ -644,7 +679,7 @@ export function VocabBatchAiPanel({
               rows={4}
               value={routeAJson}
               onChange={(e) => setRouteAJson(e.target.value)}
-              placeholder="貼上 AI 回傳的 JSON 陣列..."
+              placeholder="貼上 AI 回傳的結果內容..."
               className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono"
             />
 
@@ -653,9 +688,9 @@ export function VocabBatchAiPanel({
                 type="button"
                 disabled={!routeAJson.trim()}
                 onClick={() => void handleParseRouteAJson()}
-                className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 disabled:opacity-40 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 text-xs font-semibold"
               >
-                解析 JSON 並進入審核
+                解析內容並進入審核
               </button>
             </div>
           </div>

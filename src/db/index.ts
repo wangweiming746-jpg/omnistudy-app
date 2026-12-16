@@ -7,4 +7,4 @@ export {
   resetStudyStatsPreservingVocab,
 } from './seed';
 export { generateDefaultVocabData, seedVocabIfEmpty } from './vocabSeed';
-export { exportBackupJSON, importBackupJSON } from './backup';
+export { exportBackupJSON, importBackupJSON, LAST_BACKUP_KEY } from './backup';

@@ -42,7 +42,6 @@ interface VocabSearchPanelProps {
   words: VocabWord[];
   aiSettings: AiSettings;
   onNotify: (message: string, type?: ToastType) => void;
-  onOpenAiSettings: () => void;
   onWordAdded?: (bookId: string) => void;
 }
 
@@ -62,7 +61,6 @@ export function VocabSearchPanel({
   words,
   aiSettings,
   onNotify,
-  onOpenAiSettings,
   onWordAdded,
 }: VocabSearchPanelProps) {
   const [query, setQuery] = useState('');
@@ -250,9 +248,9 @@ export function VocabSearchPanel({
       setShowRouteADrawer(true);
       try {
         await navigator.clipboard.writeText(buildEnrichWordPrompt([wordToEnrich]));
-        onNotify('已複製路線 A Prompt！請貼給您的 Gemini 取得 JSON 後貼回下方匯入');
+        onNotify('已複製 AI 補完指令！請貼給您的 Gemini 取得內容後貼回下方套用');
       } catch {
-        onNotify('已開啟路線 A 面板，請複製 Prompt 後貼回 JSON', 'info');
+        onNotify('請複製下方指令，取得 AI 回傳內容後貼回套用', 'info');
       }
       return;
     }
@@ -439,46 +437,36 @@ export function VocabSearchPanel({
 
   return (
     <div className="space-y-5 pb-28 lg:pb-12 fade-in">
-      {/* Search Bar & Batch Route A Toggle */}
+      {/* Search Bar */}
       <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void handleSearch();
           }}
-          className="flex flex-col sm:flex-row gap-2.5"
+          className="flex gap-2"
         >
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="輸入英文單字查字典（例如：resilient、fragments、eloquent）..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+              placeholder="輸入英文單字查字典..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={isSearching}
-              className="px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5"
-            >
-              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              查詢單字
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowRouteADrawer((v) => !v)}
-              className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                showRouteADrawer
-                  ? 'border-violet-500 bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300'
-                  : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-              }`}
-            >
-              <Sparkles className="w-4 h-4 text-violet-500" />
-              路線 A 批次建卡
-            </button>
-          </div>
+          <button
+            type="submit"
+            disabled={isSearching}
+            className="px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-xs"
+          >
+            {isSearching ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Search className="w-4 h-4" />
+            )}
+            查詢
+          </button>
         </form>
 
         {/* Recent Searches */}
@@ -526,16 +514,16 @@ export function VocabSearchPanel({
           </div>
         )}
 
-        {/* Route A Prompt & JSON Importer */}
+        {/* Manual AI Prompt & JSON Helper (when Cloud AI is off) */}
         {showRouteADrawer && (
-          <div className="rounded-2xl border border-violet-200 dark:border-violet-800/50 bg-violet-50/50 dark:bg-violet-950/20 p-4 space-y-3">
+          <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800/50 bg-indigo-50/50 dark:bg-indigo-950/20 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-bold text-violet-700 dark:text-violet-300">
-                  路線 A · 免 API 批次建卡／AI 補完小幫手
+                <h4 className="text-xs font-bold text-indigo-700 dark:text-indigo-300">
+                  免金鑰 AI 補完小幫手
                 </h4>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  輸入一或多個單字複製 Prompt 貼到您的 Gemini App，再將回傳的 JSON 貼回下方解析即可逐字自選匯入。
+                  複製指令貼到您的 Gemini App，再將回傳內容貼回下方套用即可。
                 </p>
               </div>
               <button
@@ -551,16 +539,16 @@ export function VocabSearchPanel({
               <input
                 value={batchWordsInput}
                 onChange={(e) => setBatchWordsInput(e.target.value)}
-                placeholder="輸入多個單字，以逗號或空白分隔（例：eloquent, mitigate, pragmatic）"
+                placeholder="輸入英文單字..."
                 className="flex-1 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs"
               />
               <button
                 type="button"
                 onClick={() => void handleCopyBatchPrompt()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0"
               >
                 <Copy className="w-3.5 h-3.5" />
-                複製 JSON Prompt
+                複製 AI 提示詞
               </button>
             </div>
 
@@ -569,7 +557,7 @@ export function VocabSearchPanel({
                 rows={4}
                 value={routeAJsonInput}
                 onChange={(e) => setRouteAJsonInput(e.target.value)}
-                placeholder="將 Gemini 回傳的 JSON 貼到這裡..."
+                placeholder="將 Gemini 回傳的內容貼到這裡..."
                 className="w-full p-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-mono"
               />
               <div className="flex items-center justify-between gap-2">
@@ -582,7 +570,7 @@ export function VocabSearchPanel({
                         onClick={() => applyLookupSelection(bw)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
                           lookupResult?.word === bw.word
-                            ? 'bg-violet-600 text-white border-violet-600'
+                            ? 'bg-indigo-600 text-white border-indigo-600'
                             : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-700'
                         }`}
                       >
@@ -595,9 +583,9 @@ export function VocabSearchPanel({
                   type="button"
                   onClick={handleParseRouteAJson}
                   disabled={!routeAJsonInput.trim()}
-                  className="ml-auto px-4 py-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 disabled:opacity-40 text-xs font-semibold"
+                  className="ml-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 text-xs font-semibold"
                 >
-                  解析並載入單字
+                  解析並套用
                 </button>
               </div>
             </div>
@@ -665,21 +653,14 @@ export function VocabSearchPanel({
                 type="button"
                 onClick={() => void handleAiEnrich()}
                 disabled={isEnriching}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-semibold shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 disabled:opacity-50 text-white text-xs font-semibold shadow-xs"
               >
                 {isEnriching ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <Sparkles className="w-4 h-4" />
                 )}
-                AI 補完中文釋義、多組中英例句、變化形式與字源
-              </button>
-              <button
-                type="button"
-                onClick={onOpenAiSettings}
-                className="px-2.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-[11px] text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-              >
-                目前：{aiSettings.mode === 'routeB' ? '路線 B (API)' : '路線 A (免 API)'}
+                AI 補完中文釋義與中英例句
               </button>
             </div>
           </div>
@@ -904,7 +885,7 @@ export function VocabSearchPanel({
               />
               <button
                 type="submit"
-                className="md:col-span-1 py-2 px-3 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium flex items-center justify-center gap-1"
+                className="md:col-span-1 py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1 shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
                 加入

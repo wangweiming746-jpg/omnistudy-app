@@ -13,15 +13,17 @@ import {
   resetStudyStatsPreservingVocab,
   seedDatabaseIfEmpty,
 } from './db';
-import { useAiSettings, useAmbientNoise, usePomodoroTimer, useTheme } from './hooks';
-import { CornellNotesPage } from './pages/CornellNotesPage';
+import {
+  useAmbientNoise,
+  useAiSettings,
+  useBackupReminder,
+  usePomodoroTimer,
+  useTheme,
+} from './hooks';
 import { DashboardPage } from './pages/DashboardPage';
 import { ErrorLogsPage } from './pages/ErrorLogsPage';
-import { FeynmanPage } from './pages/FeynmanPage';
-import { FlashcardsPage } from './pages/FlashcardsPage';
+import { MemoryHubPage } from './pages/MemoryHubPage';
 import { PomodoroPage } from './pages/PomodoroPage';
-import { TasksPage } from './pages/TasksPage';
-import { VocabPage } from './pages/VocabPage';
 import type { ModuleId, ToastItem, ToastType } from './types';
 
 interface ConfirmState {
@@ -45,6 +47,7 @@ export function App() {
 
   const { theme, setTheme, toggleTheme } = useTheme();
   const aiSettings = useAiSettings();
+  const backupReminder = useBackupReminder();
 
   const showToast = useCallback((message: string, type: ToastType = 'success') => {
     const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -90,6 +93,7 @@ export function App() {
   const handleExportBackup = async () => {
     try {
       await exportBackupJSON();
+      backupReminder.markBackedUp();
       showToast('已匯出 JSON 備份檔案');
     } catch {
       showToast('匯出備份失敗', 'error');
@@ -115,7 +119,7 @@ export function App() {
     setAiSettingsOpen(false);
     showConfirm(
       '重置學習統計與舊示範資料',
-      '這將會清空專注紀錄、學習活動紀錄、任務與舊閃卡，讓儀表板歸零重新累計，並完整保留您的所有「單字本」與單字紀錄。確定要繼續嗎？',
+      '這將會清空專注紀錄、學習活動紀錄、待辦與自訂問答卡，讓儀表板歸零重新累計，並完整保留您的所有「單字本」與單字紀錄。確定要繼續嗎？',
       () => {
         void (async () => {
           await resetStudyStatsPreservingVocab();
@@ -128,10 +132,19 @@ export function App() {
   const renderActivePage = () => {
     switch (activeModule) {
       case 'dashboard':
-        return <DashboardPage onNavigate={setActiveModule} />;
-      case 'vocab':
         return (
-          <VocabPage
+          <DashboardPage
+            onNavigate={setActiveModule}
+            showBackupBanner={backupReminder.showBanner}
+            daysSinceBackup={backupReminder.daysSinceBackup}
+            onExportBackup={() => void handleExportBackup()}
+            onDismissBackupBanner={backupReminder.dismissTemporarily}
+            onNotify={showToast}
+          />
+        );
+      case 'memory':
+        return (
+          <MemoryHubPage
             aiSettings={aiSettings.settings}
             onChangeVoiceGender={aiSettings.setVoiceGender}
             onOpenAiSettings={() => setAiSettingsOpen(true)}
@@ -141,16 +154,8 @@ export function App() {
         );
       case 'pomodoro':
         return <PomodoroPage timer={timer} noise={noise} onNotify={showToast} />;
-      case 'flashcards':
-        return <FlashcardsPage onNotify={showToast} onConfirm={showConfirm} />;
-      case 'cornell':
-        return <CornellNotesPage onNotify={showToast} onConfirm={showConfirm} />;
-      case 'feynman':
-        return <FeynmanPage onNotify={showToast} />;
-      case 'tasks':
-        return <TasksPage onNotify={showToast} />;
       case 'errors':
-        return <ErrorLogsPage onNotify={showToast} />;
+        return <ErrorLogsPage aiSettings={aiSettings.settings} onNotify={showToast} />;
     }
   };
 
@@ -179,9 +184,12 @@ export function App() {
       <AiSettingsModal
         open={aiSettingsOpen}
         settings={aiSettings.settings}
+        backupOverdue={backupReminder.isOverdue}
+        daysSinceBackup={backupReminder.daysSinceBackup}
         onChangeMode={aiSettings.setMode}
         onChangePin={aiSettings.setPin}
         onChangeVoiceGender={aiSettings.setVoiceGender}
+        onExportBackup={() => void handleExportBackup()}
         onRequestResetStats={handleRequestReset}
         onClose={() => setAiSettingsOpen(false)}
       />

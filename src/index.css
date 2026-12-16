@@ -65,3 +65,35 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+/* Landscape mobile Pomodoro layout optimization */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pomodoro-landscape-card {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem !important;
+  }
+  .pomodoro-landscape-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .pomodoro-landscape-ring {
+    width: 10.5rem !important;
+    height: 10.5rem !important;
+    margin: 0.25rem 0 !important;
+  }
+  .pomodoro-landscape-clock {
+    font-size: 2.25rem !important;
+  }
+  .pomodoro-landscape-right {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.75rem;
+  }
+}

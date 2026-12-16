@@ -21,7 +21,17 @@ interface BatchEnrichWordsBody {
   words: string[];
 }
 
-type AiRequestBody = EnrichWordBody | AskQaBody | BatchEnrichWordsBody;
+interface AnalyzeMistakeBody {
+  action: 'analyze_mistake';
+  imageBase64: string;
+  mimeType?: string;
+}
+
+type AiRequestBody =
+  | EnrichWordBody
+  | AskQaBody
+  | BatchEnrichWordsBody
+  | AnalyzeMistakeBody;
 
 function cleanJsonBlock(raw: string): string {
   const trimmed = raw.trim();
@@ -242,6 +252,71 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : [];
 
       res.status(200).json({ ok: true, data: list });
+      return;
+    }
+
+    if (body.action === 'analyze_mistake') {
+      const rawImage = typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
+      if (!rawImage) {
+        res.status(400).json({
+          ok: false,
+          code: 'INVALID_IMAGE',
+          message: '請先上傳或拍攝題目截圖。',
+        });
+        return;
+      }
+
+      const dataUrlMatch = rawImage.match(/^data:([^;]+);base64,(.+)$/i);
+      const mimeType = dataUrlMatch?.[1] || body.mimeType || 'image/jpeg';
+      const base64Data = dataUrlMatch?.[2] || rawImage;
+
+      const prompt = `你是一位專業的台灣國高中與大學理科／英語解題家教。請仔細辨識這張錯題截圖，並以繁體中文回傳嚴格符合以下格式的 JSON 物件（不要輸出任何 Markdown 標記或多餘文字）：
+{
+  "questionText": "完整辨識出的題目內容；若有數學、物理或化學公式，務必使用標準 LaTeX 格式（行內公式用 $...$，獨立區塊公式用 $$...$$）",
+  "subject": "建議科目（從以下選擇最適合的一項：英文、數學、其他）",
+  "errorReason": "常見錯因建議（從以下選擇最適合的一項：觀念不清、粗心大意、邏輯跳躍、時間不足）",
+  "solutionHint": "精簡清楚的解題關鍵步驟與核心觀念提示（所有數學符號與算式務必使用標準 LaTeX $...$ 或 $$...$$ 表示）"
+}`;
+
+      const response = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType,
+                  data: base64Data,
+                },
+              },
+              { text: prompt },
+            ],
+          },
+        ],
+        config: {
+          responseMimeType: 'application/json',
+          temperature: 0.3,
+        },
+      });
+
+      const rawText = response.text ?? '';
+      const parsed = JSON.parse(cleanJsonBlock(rawText)) as {
+        questionText?: string;
+        subject?: string;
+        errorReason?: string;
+        solutionHint?: string;
+      };
+
+      res.status(200).json({
+        ok: true,
+        data: {
+          questionText: (parsed.questionText || '').trim(),
+          subject: (parsed.subject || '其他').trim(),
+          errorReason: (parsed.errorReason || '觀念不清').trim(),
+          solutionHint: (parsed.solutionHint || '').trim(),
+        },
+      });
       return;
     }
 

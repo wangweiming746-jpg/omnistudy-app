@@ -32,15 +32,15 @@ export function Header({
       <div className="flex items-center gap-1.5 sm:gap-2.5">
         <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-700/80">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>IndexedDB 已自動儲存</span>
+          <span>資料已自動儲存</span>
         </div>
 
         <button
           type="button"
           onClick={onOpenSettings}
           className="p-2 rounded-lg text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-          title="AI 與語音設定"
-          aria-label="AI 與語音設定"
+          title="設定"
+          aria-label="設定"
         >
           <Settings className="w-5 h-5" />
         </button>
@@ -58,7 +58,7 @@ export function Header({
         <button
           type="button"
           onClick={onOpenBackup}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 hover:opacity-90 transition-opacity shadow-xs"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors shadow-xs"
         >
           <Upload className="w-4 h-4" />
           <span className="hidden sm:inline">資料備份</span>

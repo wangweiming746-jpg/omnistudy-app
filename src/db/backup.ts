@@ -2,6 +2,8 @@ import { db } from './database';
 import { getTodayStr } from './seed';
 import type { BackupPayload, Deck, Flashcard, ThemeMode } from '../types';
 
+export const LAST_BACKUP_KEY = 'omnistudy_last_backup_at';
+
 export async function exportBackupJSON(): Promise<void> {
   const [
     focusLogs,
@@ -14,6 +16,7 @@ export async function exportBackupJSON(): Promise<void> {
     studyActivities,
     vocabBooks,
     vocabWords,
+    dailyTodos,
     themeSetting,
   ] = await Promise.all([
     db.focusLogs.toArray(),
@@ -26,6 +29,7 @@ export async function exportBackupJSON(): Promise<void> {
     db.studyActivities.toArray(),
     db.vocabBooks.toArray(),
     db.vocabWords.toArray(),
+    db.dailyTodos.toArray(),
     db.settings.get('theme'),
   ]);
 
@@ -37,7 +41,7 @@ export async function exportBackupJSON(): Promise<void> {
   }
 
   const payload: BackupPayload = {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     theme: (themeSetting?.value as ThemeMode) || 'light',
     focusLogs,
@@ -52,6 +56,7 @@ export async function exportBackupJSON(): Promise<void> {
     studyActivities,
     vocabBooks,
     vocabWords,
+    dailyTodos,
   };
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -61,6 +66,12 @@ export async function exportBackupJSON(): Promise<void> {
   a.download = `OmniStudy_Backup_${getTodayStr(0)}.json`;
   a.click();
   URL.revokeObjectURL(url);
+
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+  } catch {
+    // Ignore storage error
+  }
 }
 
 export async function importBackupJSON(jsonText: string): Promise<ThemeMode | undefined> {
@@ -68,25 +79,33 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
     flashcards?: Flashcard[];
   };
 
-  if (!Array.isArray(parsed.decks) || !Array.isArray(parsed.notes)) {
+  const hasValidStructure =
+    Array.isArray(parsed.decks) ||
+    Array.isArray(parsed.vocabBooks) ||
+    Array.isArray(parsed.focusLogs) ||
+    Array.isArray(parsed.errorLogs);
+
+  if (!hasValidStructure) {
     throw new Error('無效的備份檔案格式');
   }
 
   const decks: Deck[] = [];
   const flashcards: Flashcard[] = [];
 
-  for (const rawDeck of parsed.decks) {
-    decks.push({
-      id: rawDeck.id,
-      name: rawDeck.name,
-      description: rawDeck.description || '',
-    });
-    if (Array.isArray(rawDeck.cards)) {
-      for (const c of rawDeck.cards) {
-        flashcards.push({
-          ...c,
-          deckId: c.deckId || rawDeck.id,
-        });
+  if (Array.isArray(parsed.decks)) {
+    for (const rawDeck of parsed.decks) {
+      decks.push({
+        id: rawDeck.id,
+        name: rawDeck.name,
+        description: rawDeck.description || '',
+      });
+      if (Array.isArray(rawDeck.cards)) {
+        for (const c of rawDeck.cards) {
+          flashcards.push({
+            ...c,
+            deckId: c.deckId || rawDeck.id,
+          });
+        }
       }
     }
   }
@@ -100,11 +119,12 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
   }
 
   const focusLogs = Array.isArray(parsed.focusLogs) ? parsed.focusLogs : [];
-  const notes = parsed.notes;
+  const notes = Array.isArray(parsed.notes) ? parsed.notes : [];
   const feynmanSheets = Array.isArray(parsed.feynmanSheets) ? parsed.feynmanSheets : [];
   const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
   const errorLogs = Array.isArray(parsed.errorLogs) ? parsed.errorLogs : [];
   const studyActivities = Array.isArray(parsed.studyActivities) ? parsed.studyActivities : [];
+  const dailyTodos = Array.isArray(parsed.dailyTodos) ? parsed.dailyTodos : [];
   const hasVocabInBackup =
     Array.isArray(parsed.vocabBooks) || Array.isArray(parsed.vocabWords);
   const vocabBooks = Array.isArray(parsed.vocabBooks) ? parsed.vocabBooks : [];
@@ -124,6 +144,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       db.tasks,
       db.errorLogs,
       db.studyActivities,
+      db.dailyTodos,
       db.vocabBooks,
       db.vocabWords,
       db.settings,
@@ -138,6 +159,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
         db.tasks.clear(),
         db.errorLogs.clear(),
         db.studyActivities.clear(),
+        db.dailyTodos.clear(),
         ...(hasVocabInBackup ? [db.vocabBooks.clear(), db.vocabWords.clear()] : []),
       ]);
 
@@ -149,6 +171,7 @@ export async function importBackupJSON(jsonText: string): Promise<ThemeMode | un
       if (tasks.length) await db.tasks.bulkPut(tasks);
       if (errorLogs.length) await db.errorLogs.bulkPut(errorLogs);
       if (studyActivities.length) await db.studyActivities.bulkPut(studyActivities);
+      if (dailyTodos.length) await db.dailyTodos.bulkPut(dailyTodos);
       if (hasVocabInBackup) {
         if (vocabBooks.length) await db.vocabBooks.bulkPut(vocabBooks);
         if (vocabWords.length) await db.vocabWords.bulkPut(vocabWords);

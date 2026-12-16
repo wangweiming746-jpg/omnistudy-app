@@ -138,12 +138,13 @@ export function seedDatabaseIfEmpty(): Promise<void> {
 export async function resetStudyStatsPreservingVocab(): Promise<void> {
   await db.transaction(
     'rw',
-    [db.focusLogs, db.studyActivities, db.tasks, db.decks, db.flashcards],
+    [db.focusLogs, db.studyActivities, db.tasks, db.dailyTodos, db.decks, db.flashcards],
     async () => {
       await Promise.all([
         db.focusLogs.clear(),
         db.studyActivities.clear(),
         db.tasks.clear(),
+        db.dailyTodos.clear(),
         db.decks.clear(),
         db.flashcards.clear(),
       ]);

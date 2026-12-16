@@ -41,11 +41,15 @@ export function parseMathSegments(text: string): MathSegment[] {
 }
 
 export function renderKatexHtml(expr: string, displayMode: boolean): string {
-  return katex.renderToString(expr, {
-    displayMode,
-    throwOnError: false,
-    strict: false,
-  });
+  try {
+    return katex.renderToString(expr, {
+      displayMode,
+      throwOnError: false,
+      strict: false,
+    });
+  } catch {
+    return expr.replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m] || m);
+  }
 }
 
 export function containsMathSyntax(text: string): boolean {

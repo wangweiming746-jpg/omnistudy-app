@@ -336,7 +336,7 @@ export function VocabBatchReviewCard({
           className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold shrink-0 transition-colors ${
             isImported
               ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 cursor-default'
-              : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900'
+              : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
           }`}
         >
           {isImported ? (
